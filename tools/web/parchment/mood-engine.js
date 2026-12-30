@@ -1404,8 +1404,19 @@
     var params = new URLSearchParams(window.location.search);
     var urlTheme = params.get('theme');
     if (urlTheme && urlTheme !== 'classic') {
+      // The hub is the folder that holds the game, or a folder next to it; never an
+      // address from the domain root (ifhub#154).
+      var hubThemes = ['../themes.js', '../ifhub/themes.js'];
       var s = document.createElement('script');
-      s.src = '/ifhub/themes.js';
+      s.src = hubThemes.shift();
+      s.onerror = function() {
+        if (!hubThemes.length) return;
+        var next = document.createElement('script');
+        next.src = hubThemes.shift();
+        next.onload = s.onload;
+        next.onerror = s.onerror;
+        document.head.appendChild(next);
+      };
       s.onload = function() {
         if (typeof getTheme === 'function') {
           var t = getTheme(urlTheme);
