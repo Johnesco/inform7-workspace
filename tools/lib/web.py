@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import output, paths
 
-# The 13 Parchment library files that every project needs
+# The Parchment library files that every project needs
 PARCHMENT_FILES = [
     "jquery.min.js",
     "main.js",
@@ -23,6 +23,7 @@ PARCHMENT_FILES = [
     "zvm.js",
     "waiting.gif",
     "theme-listener.js",
+    "sound-control.js",
 ]
 
 # Mood engine library file
@@ -49,7 +50,7 @@ def write_story_js(binary_path: Path, output_path: Path):
 
 
 def copy_parchment_libs(dest_dir: Path):
-    """Copy the 12 Parchment engine files from the shared hub source."""
+    """Copy the Parchment engine files from the shared hub source."""
     source_dir = paths.WEB_DIR / "parchment"
     dest_dir.mkdir(parents=True, exist_ok=True)
     for filename in PARCHMENT_FILES:
@@ -80,6 +81,29 @@ def substitute_template(
         text = re.sub(r'\.js"', f'.js?{bust}"', text)
         text = re.sub(r'\.css"', f'.css?{bust}"', text)
     output_path.write_text(text, encoding="utf-8")
+
+
+SOUND_CONTROL_FILE = "sound-control.js"
+
+
+def add_sound_control(play_html: Path, lib_path: str = "lib/parchment/") -> bool:
+    """Make play.html load sound-control.js before any other script (ifhub#148).
+
+    The script has to be in place before the player opens its audio, and a game's
+    own play-template.html does not know about it, so the build adds the tag
+    instead of every template carrying it. Returns True when the tag was added.
+    """
+    text = play_html.read_text(encoding="utf-8")
+    if SOUND_CONTROL_FILE in text:
+        return False
+    first = re.search(r"<script\b", text)
+    if not first:
+        return False
+    bust = re.search(r"\.js\?(v=\d+)\"", text)
+    src = f"{lib_path}{SOUND_CONTROL_FILE}" + (f"?{bust.group(1)}" if bust else "")
+    text = text[:first.start()] + f'<script src="{src}"></script>\n' + text[first.start():]
+    play_html.write_text(text, encoding="utf-8")
+    return True
 
 
 def validate_web_dir(web_dir: Path) -> int:
