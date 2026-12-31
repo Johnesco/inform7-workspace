@@ -109,6 +109,10 @@ def main():
             cache_bust=True,
         )
 
+    # One volume control for every game with sound, whatever template made the page
+    if web.add_sound_control(play_html):
+        print("Added sound-control.js to play.html")
+
     # Validate: play.html must load parchment.js
     html_text = play_html.read_text(encoding="utf-8")
     if re.search(r'src="[^"]*main\.js(\?[^"]*)?"', html_text) and \
